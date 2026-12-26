@@ -5389,9 +5389,9 @@ const gebeurt = (a, b) => {
 };
 const luchtPlek = (x, y) => { const r = new V3(x, y, 0.5).unproject(camera).sub(camera.position).normalize(); return r.multiplyScalar(eindAfstand + 32).add(camera.position).setY(Math.max(GROND + 6, r.y)); };
 // Een pijl met het logo.
-const logoPijl = i => {   // vóór de cijfers, zodat het logo heel in beeld uiteenspat; steeds tussen twee andere cijfers
+const logoPijl = (i, x = (staand ? [0, 0.1, -0.1] : [0, 0.4, -0.4])[i % 3], y = 0.52) => {   // vóór de cijfers, zodat het logo heel in beeld uiteenspat; steeds tussen twee andere cijfers
   const d = eindAfstand * 0.78;
-  const r = new V3((staand ? [0, 0.1, -0.1] : [0, 0.4, -0.4])[i % 3], 0.52, 0.5).unproject(camera).sub(camera.position).normalize();
+  const r = new V3(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
   vuurpijl(r.multiplyScalar(d).add(camera.position), 1, d / (eindAfstand + 32));
 };
 const teken = () => { zetWereld(t, echt); zetCamera(t, echt); zetTekst(t); composer.render(); };
@@ -5424,9 +5424,9 @@ $('gereed').onclick = () => {
   s.textContent = ['Gelukkig maar. Wij hebben er zin in.', 'Nog steeds 365. Overslaan mag niet, achteraf melden wel.', 'Mooi geprobeerd. Tot 4 januari!'][Math.min(pogingen++, 2)];
   m.append(b, s); zetHtml(m, 'aan', true); clearTimeout(meldTijd); meldTijd = setTimeout(() => zetHtml(m, 'aan', false), 6500);
   for (const [i, d] of pd.entries()) setTimeout(() => { d.tik = 0.7; }, i * 2.2);
-  if (!rustig) for (let i = 0; i < 6; i++) vuurpijl(luchtPlek(-0.85 + i * 0.34, 0.35 + Math.random() * 0.5), 2);
+  if (!rustig) { for (let i = 0; i < 6; i++) vuurpijl(luchtPlek(-0.85 + i * 0.34, 0.35 + Math.random() * 0.5), 2); if (staand) logoPijl(0, 0, 0.3); else { logoPijl(0, -0.72, 0.5); logoPijl(0, 0.72, 0.5); } }   // naast de melding, niet erachter
 };
-let sleep = null, dagTijd;
+let sleep = null, dagTijd, tikken = 0;   // elke derde tik in de lucht, te beginnen bij de tweede, is het logo
 const kiesDag = (x, y) => {
   let b = 30 * 30, bi = -1; for (let i = 0; i < N; i++) { tmp.copy(pd[i].pos).project(camera); const dx = (tmp.x * 0.5 + 0.5) * innerWidth - x, dy = (0.5 - tmp.y * 0.5) * innerHeight - y, d = dx * dx + dy * dy; if (d < b) { b = d; bi = i; } }
   if (bi < 0) return false;
@@ -5443,7 +5443,7 @@ doek.addEventListener('pointermove', e => {
   if (!sleep) return; const dx = e.clientX - sleep.x, dy = e.clientY - sleep.y; sleep.x = e.clientX; sleep.y = e.clientY; sleep.ver += Math.abs(dx) + Math.abs(dy);
   if (sleep.ver > 6) { yawD = clamp(yawD - dx * 0.005, -1.1, 1.1); pitchD = clamp(pitchD + dy * 0.004, -0.6, 1.6); }
 });
-const los = e => { if (sleep && sleep.ver <= 6 && t >= TIJD.einde - 2 && e.type === 'pointerup') { if (!kiesDag(e.clientX, e.clientY)) vuurpijl(luchtPlek(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), 2); } sleep = null; };
+const los = e => { if (sleep && sleep.ver <= 6 && t >= TIJD.einde - 2 && e.type === 'pointerup') { if (!kiesDag(e.clientX, e.clientY)) { const x = e.clientX / innerWidth * 2 - 1, y = 1 - e.clientY / innerHeight * 2; if (++tikken % 3 === 2) logoPijl(0, x, y); else vuurpijl(luchtPlek(x, y), 2); } } sleep = null; };
 doek.addEventListener('pointerup', los); doek.addEventListener('pointercancel', los);
 addEventListener('resize', pasAan);
 document.addEventListener('visibilitychange', () => geluid.slaap(document.hidden));
@@ -5456,6 +5456,7 @@ pasAan();
 window.groet = {
   stand: () => ({ t, ...geluid.stand() }),
   naar(s, vuur) { pauzeTest = true; if (!loopt) begin(); t = s; echt = s; if (vuur) for (let q = s - vuur; q < s; q += 1 / 30) { echt = q; zetCamera(q, q); gebeurt(q, q + 1 / 30); vonkenStap(1 / 30); } teken(); },
+  stap(n) { for (let q = 0; q < n; q += 1 / 60) vonkenStap(1 / 60); teken(); },
   // Voor het vergelijken van vormen: groet.toon('hart', 0.8) toont alleen die ene pijl, 0.8 seconde na de knal
   toon(wat, na) { pauzeTest = true; if (!loopt) begin(); t = echt = 90; zetCamera(t, echt); vk.l.fill(0); pijlen.length = later.length = 0; if (wat === 'hart') knal(luchtPlek(0, 0.5), 2, false, 5); else { logoPijl(0); const q = pijlen.pop(); logoKnal(q.p, q.logo); } for (let q = 0; q < na; q += 1 / 60) vonkenStap(1 / 60); teken(); },
   verder() { pauzeTest = false; }
