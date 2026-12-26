@@ -4736,6 +4736,8 @@ const DAGEN = {
 };
 const TIJD = { eersteStaaf: 4, bouwVan: 8, bouwTot: 21.8, sluiting: 26, bandAan: 28, mooi: 45.3, bandUit: 49, onthulling: 50, op: 59.5, einde: 68 };
 
+const VOOR = 3.6;   // aanloop: zoveel seconden rijdt de rooier vrij door het veld voordat de muziek en het verhaal beginnen
+
 /* ---------- Hulpjes ---------- */
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -5005,7 +5007,7 @@ const modules = MODULES.map((tekst, i) => {
 });
 
 /* ---------- Lucht, land en horizon ---------- */
-const FL = 5, U = { flP: { value: Array.from({ length: FL }, () => new V3(0, -99, 0)) }, flK: { value: Array.from({ length: FL }, () => new V3()) }, maan: { value: new V3(-0.5, 0.33, -1).normalize() }, dag: { value: 0 }, zon: { value: new V3(0, -0.2, -1) }, tijd: { value: 0 }, recht: { value: new V3(1, 0, 0) }, rooi: { value: new T.Vector4(0, 0, 0, 1) } };
+const FL = 5, U = { flP: { value: Array.from({ length: FL }, () => new V3(0, -99, 0)) }, flK: { value: Array.from({ length: FL }, () => new V3()) }, maan: { value: new V3(-0.5, 0.33, -1).normalize() }, dag: { value: 0 }, zon: { value: new V3(0, -0.2, -1) }, tijd: { value: 0 }, recht: { value: new V3(1, 0, 0) }, rooi: { value: new T.Vector4(0, 0, -1, 0) } };
 const LUCHT = `
 uniform float dag, tijd; uniform vec3 zon, maan; uniform vec3 flP[${FL}], flK[${FL}];
 float h2(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
@@ -5058,14 +5060,14 @@ const land = new T.Mesh(new T.PlaneGeometry(1200, 1200), new T.ShaderMaterial({
       vec3 grond=vec3(.088,.062,.043)*(.45+.55*n+.35*f0)*mix(.62,1.12,rug); float rijp=smoothstep(.55,1.,rug*.6+ruis(w*.7+4.)*.5+f0*.22)*detail*.75; grond=mix(grond,vec3(.20,.23,.28),rijp*.55);
       // Schaduw van de band en van de rooier
       vec2 b=w+vec2(-5.3,7.2), q=vec2(29.5,8.6)-abs(b); float sch=1.-.72*smoothstep(-1.2,1.6,q.x)*smoothstep(-1.2,1.6,q.y)*(.8+.2*sin(b.x*17.)*fijn);
-      vec2 ro=w-rooi.xy; if(rooi.z>.5) ro=ro.yx; ro.x+=1.3; vec2 ra=vec2(17.,4.6)-abs(ro+vec2(-1.6,2.6)), rc=vec2(16.5,4.4)-abs(ro); sch*=1.-.7*smoothstep(-1.,1.4,ra.x)*smoothstep(-1.,1.4,ra.y); float ao=1.-.7*smoothstep(-1.6,1.2,rc.x)*smoothstep(-1.6,1.2,rc.y);
+      vec2 rv=w-rooi.xy, ro=vec2(-dot(rv,rooi.zw),rv.x*rooi.w-rv.y*rooi.z); ro.x+=1.3; vec2 ra=vec2(17.,4.6)-abs(ro+vec2(-1.6,2.6)), rc=vec2(16.5,4.4)-abs(ro); sch*=1.-.7*smoothstep(-1.,1.4,ra.x)*smoothstep(-1.,1.4,ra.y); float ao=1.-.7*smoothstep(-1.6,1.2,rc.x)*smoothstep(-1.6,1.2,rc.y);
       float dicht=exp(-dot(w,w)*.00075); vec3 hemelL=mix(vec3(.17,.24,.42),vec3(.62,.44,.52),dag)*(.55+.45*nm.y);
       c=grond*(hemelL*ao+max(dot(nm,L),0.)*sch*vec3(1.5,1.28,1.02)*(.16+1.1*dicht)*mix(1.,.45,dag)+max(dot(nm,maan),0.)*vec3(.28,.36,.55)*(1.-dag));
       float glim=step(.992,h2(floor(w*9.)))*step(.5,sin(tijd*2.+h2(floor(w*9.)+3.)*60.))*exp(-af*.03); c+=glim*vec3(.35,.42,.55)*rijp;
       vec3 zn=normalize(zon+vec3(0.,.06,0.)); c+=dag*grond*vec3(6.,2.5,.95)*max(dot(nm,zn),0.)*ao;
       vec3 zh=normalize(vec3(zon.x,0.,zon.z)); c+=dag*vec3(1.,.34,.09)*pow(max(dot(normalize(vec3(d.x,0.,d.z)),zh),0.),7.)*(.012+.07*smoothstep(.5,1.,rug)*n*detail)*smoothstep(5.,70.,af);
       // Koplampen van de rooier
-      float vr=-ro.x-15., op=abs(ro.y); c+=grond*vec3(9.,7.4,5.)*smoothstep(0.,5.,vr)*exp(-vr*.055)*smoothstep(vr*.42+4.5,vr*.12+1.,op)*(.4+.6*max(dot(nm,normalize(rooi.z>.5?vec3(0.,.35,1.):vec3(1.,.35,0.))),0.));
+      float vr=-ro.x-15., op=abs(ro.y); c+=grond*vec3(9.,7.4,5.)*smoothstep(0.,5.,vr)*exp(-vr*.055)*smoothstep(vr*.42+4.5,vr*.12+1.,op)*(.4+.6*max(dot(nm,normalize(vec3(-rooi.z,.35,-rooi.w))),0.));
       for(int k=0;k<${FL};k++){ vec3 l=flP[k]-vP; c+=flK[k]*grond*max(dot(nm,normalize(l)),0.)*260./(60.+dot(l,l)*.35); }
     }
     c=mix(c,horizonKleur(d),1.-exp(-af*af*.000020)); c+=(h2(gl_FragCoord.xy)-.5)*.003; gl_FragColor=vec4(c,1.); }`
@@ -5204,17 +5206,18 @@ let rups, armLading, bunkerLading, zwaailicht;
   armLading.leg = (weg, aan) => { const m = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion(), p = new V3(), s = new V3(); armLading.forEach((l, k) => { const L = [3.5, 2.75][k]; l.visible = aan > 0.01; if (!l.visible) return; stroom.forEach((o, i) => { const x = ((o.u * 6.25 + weg) % 6.25), xx = x - (k ? 3.5 : 0), in_ = xx >= 0 && xx < L; l.setMatrixAt(i, m.compose(p.set(xx, o.h, o.z), q.setFromEuler(e.set(o.a, o.b, 0)), s.setScalar(in_ ? 0.135 * aan : 0))); }); l.instanceMatrix.needsUpdate = true; }); };
   zwaailicht = new T.Mesh(new T.SphereGeometry(0.075, 10, 8), new T.MeshBasicMaterial({ color: new T.Color(6, 2, 0.05) })); zwaailicht.position.set(2.8, 4.06, 0.7); rooier.add(zwaailicht);
 }
-const LOSX = -HL - 0.6, reis = () => staand ? 46 : 122, rooiAf = t => reis() * (1 - Math.pow(clamp(1 - t / 26.4), 1.6));   // afgelegde weg: komt aanrijden en remt rustig af
+const LOSX = -HL - 0.6, REIS = 146, rooiAf = t => REIS * (1 - Math.pow(clamp(1 - (t + VOOR) / (26.4 + VOOR)), 1.6));   // afgelegde weg: komt aanrijden en remt rustig af
+const rooiZ = t => lerp(-33, -17.6, ss(9, 23, t));   // begint ver van de band, vlak langs het kanaal, en stuurt pas later naar de losplek
 const zetRooier = (t, echt) => {
   const slot = t > TIJD.onthulling + 1.5, over = slot ? (t - 51.5) * 3.4 : rooiAf(t), lossen = ss(27.4, 28.2, t) * (1 - ss(45.4, 46.4, t));
   if (slot) { const x = 62 - ((over + (staand ? 40 : 10)) % 150); rooier.position.set(0, GROND + 0.05, 0).addScaledVector(R, x).addScaledVector(F, staand ? 38.5 : 27); rooier.rotation.y = staand ? Math.PI / 2 : Math.PI; }
-  else { rooier.position.set(LOSX - 2.4 * ROOI + reis() - over, GROND + 0.05, -17.6)   /* ruim naast de band; de losband reikt er steil omhoog overheen */; rooier.rotation.y = Math.PI; }
+  else { const dx = rooiAf(t + 0.1) - over, bocht = Math.atan2(rooiZ(t + 0.1) - rooiZ(t), Math.max(dx, 0.05)); rooier.position.set(LOSX - 2.4 * ROOI + REIS - over, GROND + 0.05, rooiZ(t)); rooier.rotation.y = Math.PI + bocht; }   // eindigt ruim naast de band; de losband reikt er steil omhoog overheen
   const rijdt = slot ? 1 : clamp((26.4 - t) / 3); rooier.position.y += Math.sin(echt * 23) * 0.012 * (0.5 + rijdt); rooier.rotation.z = Math.sin(echt * 1.9) * 0.0035 * rijdt; rooier.rotation.x = Math.sin(echt * 1.3 + 1) * 0.004 * rijdt;
   for (const w of rooiWielen) w.rotation.z = -over / ROOI / w.r; rups.leg(over / ROOI);
   const uit = slot ? 0 : ss(23.6, 27.2, t); arm1.rotation.z = lerp(2.5, 0.98, uit); arm2.rotation.z = lerp(-3.05, -0.78, uit);
   const loop = echt * 1.5; matjes.forEach((f, i) => f(i < 3 ? loop : loop * (0.15 + lossen))); armLading.leg(Math.max(0, t - 27.4) * 1.9, slot ? 0 : lossen); bunkerLading.position.y = -0.22 * ss(28, 46, t) * (slot ? 0 : 1);
   zwaailicht.visible = Math.sin(echt * 8) > 0;
-  U.rooi.value.set(rooier.position.x, rooier.position.z, staand && slot ? 1 : 0, 1);
+  U.rooi.value.set(rooier.position.x, rooier.position.z, Math.cos(rooier.rotation.y), -Math.sin(rooier.rotation.y));
 };
 
 /* ---------- Sneeuw ---------- */
@@ -5328,11 +5331,24 @@ const geluid = (() => {
     new O(2, 1, 44100).decodeAudioData(u.buffer, ok, fout);
   });
   if (A && O) { lees('mp3-muziek').then(b => { muziek = b; }, () => { }); lees('mp3-effecten').then(b => { fx = b; }, () => { }); lees('mp3-stem').then(b => { stem = b; }, () => { }); }
-  const stop = () => { if (bron) { try { bron.stop(); } catch (_) { } bron.disconnect(); bron = null; } };
+  const stop = () => { if (motor) { try { motor.stop(); } catch (_) { } motor.disconnect(); motor = null; } if (bron) { try { bron.stop(); } catch (_) { } bron.disconnect(); bron = null; } };
+  // Ronkende diesel onder de aanloop: vier cilinders, wat ruis en een licht onregelmatige loop
+  let motor = null, motorBuf = null;
+  const draaiMotor = (wanneer, duur) => {
+    if (!motorBuf) {
+      const f = 22050, n = f * 2, d = (motorBuf = ac.createBuffer(1, n, f)).getChannelData(0); let l1 = 0, l2 = 0;
+      for (let ronde = 0; ronde < 2; ronde++) for (let i = 0; i < n; i++) {
+        const x = i / f, slag = Math.pow(0.5 + 0.5 * Math.cos(6.28318 * 38 * x), 6) * (0.8 + 0.2 * Math.cos(6.28318 * 9.5 * x)); l1 += (Math.random() * 2 - 1 - l1) * 0.16; l2 += (l1 - l2) * 0.3;
+        let y = 0; for (let h = 1; h < 9; h++) y += Math.sin(6.28318 * 38 * h * x + h * h) / (1 + h * 0.55); d[i] = Math.tanh(y * 0.22 + l2 * (0.5 + slag * 2.6)) * 0.55;
+      }
+    }
+    motor = ac.createBufferSource(); motor.buffer = motorBuf; motor.loop = true; const g = ac.createGain(); g.gain.setValueAtTime(0, wanneer); g.gain.linearRampToValueAtTime(0.42, wanneer + 0.5); g.gain.setValueAtTime(0.42, wanneer + duur - 0.4); g.gain.linearRampToValueAtTime(0.001, wanneer + duur + 1.8);
+    motor.playbackRate.setValueAtTime(0.92, wanneer); motor.playbackRate.linearRampToValueAtTime(1.06, wanneer + duur); motor.connect(g).connect(uit); motor.start(wanneer); motor.stop(wanneer + duur + 1.9);
+  };
   const speelVanaf = t => {
     stop(); const plek = t < LUS[1] ? Math.max(0, t) : LUS[0] + (t - LUS[0]) % (LUS[1] - LUS[0]);
     bron = ac.createBufferSource(); bron.buffer = muziek; bron.loop = true; bron.loopStart = LUS[0]; bron.loopEnd = LUS[1]; bron.connect(muziekUit);
-    const begin = ac.currentTime + 0.06; bron.start(begin, plek); basis = begin - t; wil = null;
+    const begin = ac.currentTime + 0.06; bron.start(begin + Math.max(0, -t), plek); if (t < 0) draaiMotor(begin, -t); basis = begin - t; wil = null;
   };
   const kan = () => ac && aan && fx && ac.state === 'running';
   const effect = (naam, v, toon = 1, pan = 0) => {
@@ -5378,8 +5394,10 @@ const maakShots = () => {
   const mid = HOOG(), zichth = 2 * th * eindAfstand, q = mid - zichth * (staand ? 0.15 : 0.2);
   const eind = (t, d, dy) => ({ t, p: new V3(0, Math.max(q + dy, GROND + 3), 0).addScaledVector(F, -eindAfstand * d), q: new V3(0, q, 0), up: 0 });
   shots = [
-    ...(staand ? [s(-1, [15, 9.5, 17], [7, -1.5, -9]), s(0, [15, 9.5, 17], [7, -1.5, -9])]   // op een staand scherm ligt het kanaal aan de kant waar de rooier anders vandaan komt
-      : [s(-1, [57, -3.6, 9], [79, -3.6, -13]), s(0, [57, -3.6, 9], [79, -3.6, -13]), s(1.9, [38, 3, 19], [44, 0, -4])]), s(3.6, [3, 4.3, 9.6], [0, 2.5, 0]), s(7.4, [-2.6, 4.6, 9.4], [0.3, 2.3, 0]),
+    // Opening: de hele rooier vrij in het veld, daarna over het land naar de band
+    // De camera rijdt een stuk met de rooier mee: [tijd, plek en kijkpunt ten opzichte van de rooier]
+    ...(staand ? [[-VOOR - 1, [-52, 1, -13], [-6, -3.5, -31]], [-VOOR, [-52, 1, -13], [-6, -3.5, -31]], [-1.6, [-51, 1.5, -12], [-6, -3.5, -31]], [0.7, [-45, 3, -10], [-8, -3, -30]]]
+      : [[-VOOR - 1, [-29, -3.6, -6], [-7, -3.6, -28]], [-VOOR, [-29, -3.6, -6], [-7, -3.6, -28]], [-1.6, [-27, -3.4, -4], [-7, -3.6, -28]], [0.7, [-25, -1.5, 0], [-9, -3, -28]]]).map(([t, p, q]) => { const x = LOSX - 2.4 * ROOI + REIS - rooiAf(t); return { t, p: new V3(p[0] + x, p[1], p[2]), q: new V3(q[0] + x, q[1], q[2]), up: 0 }; }), s(2.5, [22, 6.5, 19], [16, 2, -6]), s(3.6, [3, 4.3, 9.6], [0, 2.5, 0]), s(7.4, [-2.6, 4.6, 9.4], [0.3, 2.3, 0]),
     s(12.5, [-13, 8, 17], [3, 2, 0]), s(18, [7, 13, 35], [2, 0.4, 0]), s(22, [5, 7, 16], [0, 2, 0]), s(24.6, [-2.4, 4.6, 8.6], [0, 2.5, 0]), s(27.4, [-3.6, 4.7, 9], [-1, 2.4, 0]),
     s(30, [-9, 9.5, 25], [-31, 0.5, -8]), s(32.6, [-13, 8.5, 19], [-24, 2.5, -3]), s(35.8, [-6, 0.5, 26], [-3, -1.4, 0]), s(41.5, [5, -1.2, 25], [2, -1.6, 0]), s(44.7, [staand ? 4 : 8, 6.6, staand ? 1.5 : 4], [HL, 6.2, 0]), s(46.4, [staand ? 5 : 9.5, 7, staand ? 1 : 3], [HL, 6.4, 0]),
     top(49.9), top(57), { t: 61.5, p: new V3(0, mid + eindAfstand * 0.55, 0).addScaledVector(F, -eindAfstand * 0.95), q: new V3(0, mid * 0.6, 0), up: 0 }, eind(66.5, 1, staand ? -3 : -1.5), eind(TIJD.einde, 1, staand ? -3 : -1.5),
@@ -5399,7 +5417,7 @@ const zetCamera = (t, echt) => {
   her(a.p, b.p, a.mp, b.mp, k, d, cp); her(a.q, b.q, a.mq, b.mq, k, d, cq);
   const up = lerp(a.up, b.up, k * k * (3 - 2 * k));
   cu.copy(Y).multiplyScalar(1 - up).addScaledVector(F, up).normalize();
-  if (t > TIJD.op || t < 0.5) { const w = t < 0.5 ? 1 - t * 2 : ss(TIJD.op, TIJD.einde, t); tmp.copy(cp).sub(cq).applyAxisAngle(Y, (Math.sin(echt * 0.16) * 0.09 + yaw) * w); tmp.y += pitch * 14 * w; cp.copy(cq).add(tmp); cp.y = Math.max(cp.y, GROND + 1.5); }
+  if (t > TIJD.op || t < 0.5) { const w = t < 0.5 ? clamp(1 - t * 2) : ss(TIJD.op, TIJD.einde, t); tmp.copy(cp).sub(cq).applyAxisAngle(Y, (Math.sin(echt * 0.16) * 0.09 + yaw) * w); tmp.y += pitch * 14 * w; cp.copy(cq).add(tmp); cp.y = Math.max(cp.y, GROND + 1.5); }
   const sch = t > 28.5 && t < 47 ? 0.035 * snelheid(t) / 9 : 0;
   camera.position.copy(cp); if (sch) { camera.position.x += Math.sin(echt * 47) * sch; camera.position.y += Math.sin(echt * 59) * sch; }
   camera.up.copy(cu); camera.lookAt(cq);
@@ -5483,7 +5501,8 @@ const zetWereld = (t, echt) => {
 
   // Nacht wordt ochtend
   const dag = ss(TIJD.op - 0.5, TIJD.einde - 1, t), zh = lerp(-0.1, 0.055, dag), za = staand ? 0.2 : 0.5;
-  U.dag.value = dag; U.tijd.value = echt; U.recht.value.copy(R);
+  U.dag.value = dag; U.tijd.value = echt; t < TIJD.onthulling ? U.recht.value.set(1, 0, 0) : U.recht.value.copy(R);   // op een staand scherm draait het land onder de flits van middernacht mee
+ 
   U.zon.value.copy(F).multiplyScalar(Math.cos(za)).addScaledVector(R, Math.sin(za)); U.zon.value.y = zh; U.zon.value.normalize();
   U.maan.value.copy(F).addScaledVector(R, -0.42).setY(0.36).normalize();
   zonlicht.position.copy(U.zon.value).multiplyScalar(60); zonlicht.position.y += 10; zonlicht.intensity = 2.6 * dag;
@@ -5531,7 +5550,7 @@ const pasAan = () => {
 };
 
 /* ---------- Tijd en gebeurtenissen ---------- */
-let t = -0.001, vorig = 0, echt = 0, loopt = false, volgendVuur = 0, traag = 0, beelden = 0, pauzeTest = false;
+let t = -VOOR, vorig = 0, echt = 0, loopt = false, volgendVuur = 0, traag = 0, beelden = 0, pauzeTest = false;
 const kruis = (a, b, m) => a < m && b >= m;
 const gebeurt = (a, b) => {
   for (let k = 0; k < N; k++) if (kruis(a, b, staafData[k].land)) {
@@ -5579,7 +5598,7 @@ const lus = nu => {
 };
 
 /* ---------- Bediening ---------- */
-const begin = () => { loopt = true; t = 0; geluid.vanaf(0); zetHtml($('kaart'), 'weg', true); zetHtml($('balk'), 'aan', true); };
+const begin = () => { loopt = true; t = -VOOR; geluid.vanaf(t); zetHtml($('kaart'), 'weg', true); zetHtml($('balk'), 'aan', true); };
 const icoon = () => { $('geluid').querySelector('.g').setAttribute('d', geluid.aan ? 'M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12' : 'M17 9.5l5 5M22 9.5l-5 5'); $('geluid').setAttribute('aria-label', geluid.aan ? 'Geluid uitzetten' : 'Geluid aanzetten'); };
 $('start').onclick = () => { geluid.start($('metgeluid').checked); icoon(); begin(); };
 $('geluid').onclick = () => { geluid.aan ? geluid.zet(false) : geluid.start(true); icoon(); };
