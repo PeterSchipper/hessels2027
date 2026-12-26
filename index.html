@@ -5380,7 +5380,7 @@ const lus = nu => {
   yaw += (yawD - yaw) * 0.08; pitch += (pitchD - pitch) * 0.08; if (!sleep) { yawD *= 0.985; pitchD *= 0.985; }
   for (const d of pd) if (d.tik) d.tik = d.tik < 0.004 ? 0 : d.tik * Math.pow(0.12, dt);
   for (let rest = dt; rest > 0.001; rest -= 0.05) vonkenStap(Math.min(rest, 0.05)); teken();
-  if (ruw < 0.5) { traag += ruw; if (++beelden === 45) { if (traag / 45 > 0.027 && dpr > 0.75) { dpr = Math.max(0.75, dpr * 0.78); pasAan(); } traag = beelden = 0; } }
+  if (ruw < 0.15) { traag += ruw; if (++beelden === 45) { if (traag / 45 > 0.042 && dpr > 0.75) { dpr = Math.max(0.75, dpr * 0.78); pasAan(); } traag = beelden = 0; } }
 };
 
 /* ---------- Bediening ---------- */
@@ -5431,6 +5431,9 @@ window.groet = {
   naar(s, vuur) { pauzeTest = true; if (!loopt) begin(); t = s; echt = s; if (vuur) for (let q = s - vuur; q < s; q += 1 / 30) { echt = q; zetCamera(q, q); gebeurt(q, q + 1 / 30); vonkenStap(1 / 30); } teken(); },
   verder() { pauzeTest = false; }
 };
+// Bereid alles vooraf voor, ook wat pas later in beeld komt, zodat het verhaal niet stilvalt bij een nieuw onderdeel.
+const laterZichtbaar = [...modules, ...briefjes].map(q => q.m); laterZichtbaar.forEach(m => { m.visible = true; });
+renderer.compile(scene, camera); for (const m of laterZichtbaar) { renderer.initTexture(m.material.map); m.visible = false; }
 requestAnimationFrame(n => { vorig = n; lus(n); });
 })();
 
