@@ -5207,11 +5207,11 @@ let rups, armLading, bunkerLading, zwaailicht;
 const LOSX = -HL - 0.6, reis = () => staand ? 46 : 122, rooiAf = t => reis() * (1 - Math.pow(clamp(1 - t / 26.4), 1.6));   // afgelegde weg: komt aanrijden en remt rustig af
 const zetRooier = (t, echt) => {
   const slot = t > TIJD.onthulling + 1.5, over = slot ? (t - 51.5) * 3.4 : rooiAf(t), lossen = ss(27.4, 28.2, t) * (1 - ss(45.4, 46.4, t));
-  if (slot) { const x = 62 - ((over + (staand ? 40 : 10)) % 150); rooier.position.set(0, GROND + 0.05, 0).addScaledVector(R, x).addScaledVector(F, staand ? 35 : 27); rooier.rotation.y = staand ? Math.PI / 2 : Math.PI; }
-  else { rooier.position.set(LOSX - 2.4 * ROOI + reis() - over, GROND + 0.05, -14.6); rooier.rotation.y = Math.PI; }
+  if (slot) { const x = 62 - ((over + (staand ? 40 : 10)) % 150); rooier.position.set(0, GROND + 0.05, 0).addScaledVector(R, x).addScaledVector(F, staand ? 38.5 : 27); rooier.rotation.y = staand ? Math.PI / 2 : Math.PI; }
+  else { rooier.position.set(LOSX - 2.4 * ROOI + reis() - over, GROND + 0.05, -17.6)   /* ruim naast de band; de losband reikt er steil omhoog overheen */; rooier.rotation.y = Math.PI; }
   const rijdt = slot ? 1 : clamp((26.4 - t) / 3); rooier.position.y += Math.sin(echt * 23) * 0.012 * (0.5 + rijdt); rooier.rotation.z = Math.sin(echt * 1.9) * 0.0035 * rijdt; rooier.rotation.x = Math.sin(echt * 1.3 + 1) * 0.004 * rijdt;
   for (const w of rooiWielen) w.rotation.z = -over / ROOI / w.r; rups.leg(over / ROOI);
-  const uit = slot ? 0 : ss(23.6, 27.2, t); arm1.rotation.z = lerp(2.75, 0.62, uit); arm2.rotation.z = lerp(-2.95, 0.03, uit);
+  const uit = slot ? 0 : ss(23.6, 27.2, t); arm1.rotation.z = lerp(2.5, 0.98, uit); arm2.rotation.z = lerp(-3.05, -0.78, uit);
   const loop = echt * 1.5; matjes.forEach((f, i) => f(i < 3 ? loop : loop * (0.15 + lossen))); armLading.leg(Math.max(0, t - 27.4) * 1.9, slot ? 0 : lossen); bunkerLading.position.y = -0.22 * ss(28, 46, t) * (slot ? 0 : 1);
   zwaailicht.visible = Math.sin(echt * 8) > 0;
   U.rooi.value.set(rooier.position.x, rooier.position.z, staand && slot ? 1 : 0, 1);
@@ -5436,7 +5436,7 @@ const zetWereld = (t, echt) => {
       const x = tx - rest * d.slip, z = clamp(tz + d.dz * 7 * clamp(rest / 32) + Math.sin(d.fase + s * 0.3) * 0.5 * clamp(rest / 20), -6.9, 6.9);
       if (x < -HL - 1 || t < TIJD.bandAan) { piepers.setMatrixAt(i, NUL); d.pos.set(0, -999, 0); continue; }
       const val = Math.max(0, -HL + 7 - x), hop = Math.abs(Math.sin(t * 5.5 + d.fase)) * 0.55 * d.hop * clamp(v / 9);
-      d.pos.set(x, STRAAL + 0.36 + hop + val * val * 0.07, z * (1 - 0.82 * ss(0, 6.5, val))); const rol = rest * (1 - d.slip) * 0.9;
+      d.pos.set(x, STRAAL + 0.36 + hop + val * val * 0.07, z * (1 - 0.82 * ss(0, 6.5, val)) - 2.1 * ss(0, 6.5, val)); const rol = rest * (1 - d.slip) * 0.9;
       E.set(d.rx + Math.sin(rol) * 0.7, d.ry, d.rz + rol);
     } else {
       const k = ss(0, 1, (t - TIJD.op - i / N * 2.2) / 4.2), boog = Math.sin(k * Math.PI);
@@ -5462,7 +5462,7 @@ const zetWereld = (t, echt) => {
       const f = t - d.tf, bodem = GROND + r * 0.4 + 1.1 * Math.exp(-Math.pow(d.z / 4.5, 2)) * (0.3 + (i % 7) / 9), duur = Math.sqrt((STRAAL - bodem) / 7.5), g = Math.min(f, duur);
       r *= lerp(1, 0.72, clamp(f * 5)); y = Math.max(bodem, STRAAL - 7.5 * g * g); x += d.vx * g; hoek += d.draai * g;
     }
-    E.set(hoek, d.fase, hoek * 0.6); kluiten.setMatrixAt(i, M.compose(P.set(x, y, d.z * (1 - 0.8 * ss(0, 6, -HL + 6 - x))), Q.setFromEuler(E), S.setScalar(r)));
+    E.set(hoek, d.fase, hoek * 0.6); kluiten.setMatrixAt(i, M.compose(P.set(x, y, d.z * (1 - 0.8 * ss(0, 6, -HL + 6 - x)) - 2.1 * ss(0, 6, -HL + 6 - x)), Q.setFromEuler(E), S.setScalar(r)));
   }
   kluiten.instanceMatrix.needsUpdate = true;
 
