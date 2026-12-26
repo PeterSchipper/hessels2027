@@ -5102,7 +5102,7 @@ const vonk = (x, y, z, vx, vy, vz, r, g, b, leven, val, maat, w = 1.27) => {
 const spat = (x, y, z, n, kracht) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, k = kracht * (0.2 + Math.random() * 1.1); vonk(x, y, z, Math.cos(a) * k, (0.3 + Math.random()) * k, Math.sin(a) * k, 1, 0.4 + Math.random() * 0.3, 0.1, 0.35 + Math.random() * 0.8, 14, 0.045); } };
 const VUUR = [[1, 0.06, 0.05], [1, 0.5, 0.09], [1, 0.8, 0.5], [0.2, 0.85, 0.4], [0.25, 0.5, 1], [0.85, 0.2, 0.9]];
 let flNr = 0;
-// Verstopt: het logo van Altitecture, de technische bouwers van het ERP. Punten langs de randen van de drie bladen, met de straal op 1 gebracht.
+// Vuurwerkvorm: het logo van Altitecture, de technische bouwers van het ERP. Punten langs de randen van de drie bladen, met de straal op 1 gebracht.
 const LOGO = (() => {
   const uit = [], n = mobiel ? 85 : 130;
   const blad = (kleur, a, b, c, c1, c2, d) => {
@@ -5115,10 +5115,10 @@ const LOGO = (() => {
   blad([0.22, 1, 0.62], [356, 664], [806, 664], [637, 477], [672, 530], [700, 590], [645, 606]);
   return uit;
 })();
-const logoKnal = (p, straal, ver) => {   // altijd naar de camera gericht, zodat de vorm leesbaar is
+const logoKnal = (p, straal) => {   // altijd naar de camera gericht, zodat de vorm leesbaar is
   const rechts = new V3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize(), w = 2.4, s = straal * w;
-  for (const [x, y, c] of LOGO) vonk(p.x, p.y, p.z, rechts.x * x * s, y * s + 0.6, rechts.z * x * s, c[0], c[1], c[2], 2.9 + Math.random() * 0.5, 0.9, straal * 0.045, w);
-  const f = flNr = (flNr + 1) % FL; U.flP.value[f].copy(p); U.flK.value[f].set(0.2, 1, 0.6); geluid.knal(ver ? 0.25 : 0.8, false, 0);
+  for (const [x, y, c] of LOGO) vonk(p.x, p.y, p.z, rechts.x * x * s, y * s + 0.6, rechts.z * x * s, c[0] * 1.5, c[1] * 1.5, c[2] * 1.5, 3.4 + Math.random() * 0.4, 0.55, straal * 0.05, w);
+  const f = flNr = (flNr + 1) % FL; U.flP.value[f].copy(p); U.flK.value[f].set(0.2, 1, 0.6); geluid.knal(0.8, false, p.x);
 };
 const flitslicht = new T.PointLight(0xffffff, 0, 0, 1.1); scene.add(flitslicht);
 const pijlen = [], later = [];
@@ -5138,12 +5138,12 @@ const knal = (p, maat = 1, ver = false) => {
   if (!ver) { flitslicht.position.copy(p); flitslicht.color.setRGB(...k); flitslicht.intensity = maat < 1 ? 20 : 130; }
   geluid.knal(ver ? 0.25 : maat < 1 ? 0.5 : 1, soort === 4, p.x);
 };
-const vuurpijl = (p, maat = 1) => { pijlen.push({ p, maat, t: 0, duur: 0.9 + Math.random() * 0.3, sl: Math.random() * 6 }); geluid.fluit(); };
+const vuurpijl = (p, maat = 1, logo = 0) => { pijlen.push({ p, maat, logo, t: 0, duur: 0.9 + Math.random() * 0.3, sl: Math.random() * 6 }); geluid.fluit(); };
 const vonkenStap = dt => {
   for (let i = pijlen.length - 1; i >= 0; i--) {
     const q = pijlen[i]; q.t += dt; const k = Math.min(1, q.t / q.duur), y = lerp(GROND, q.p.y, 1 - (1 - k) * (1 - k));
     for (let n = 0; n < 3; n++) vonk(q.p.x + Math.sin(q.t * 9 + q.sl) * 0.35 * (1 - k), y - n * 0.25, q.p.z, (Math.random() - 0.5) * 1.6, -3 - Math.random() * 3, (Math.random() - 0.5) * 1.6, 1, 0.55, 0.2, 0.35 + Math.random() * 0.35, 3, 0.2);
-    if (k >= 1) { knal(q.p, q.maat); pijlen.splice(i, 1); }
+    if (k >= 1) { if (q.logo) logoKnal(q.p, q.logo); else knal(q.p, q.maat); pijlen.splice(i, 1); }
   }
   for (let i = later.length - 1; i >= 0; i--) { const q = later[i]; q.t -= dt; if (q.t < 0) { for (let n = 0; n < 150; n++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.28, r = 9 * q.maat * Math.cbrt(Math.random()), w = Math.sqrt(1 - u * u); vonk(q.p.x + Math.cos(a) * w * r, q.p.y + u * r - 1, q.p.z + Math.sin(a) * w * r, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, 1, 0.85, 0.6, 0.15 + Math.random() * 0.75, 3, 0.4); } later.splice(i, 1); } }
   const doof = Math.pow(0.12, dt); for (const f of U.flK.value) f.multiplyScalar(doof); flitslicht.intensity *= Math.pow(0.03, dt);
@@ -5210,7 +5210,7 @@ const HOOG = () => staand ? STRAAL + 15.5 : STRAAL + 8;   // hoogte van het midd
 const maakShots = () => {
   const th = Math.tan(camera.fov * Math.PI / 360), bw = staand ? 13 : 38, bh = staand ? 25 : 10.6;
   topHoogte = STRAAL + Math.max((bw + (staand ? 2.6 : 6)) / (2 * th * aspect), (bh + (staand ? 9 : 7)) / (2 * th));
-  eindAfstand = Math.max((bw + (staand ? 3 : 7)) / (2 * th * aspect), bh / (staand ? 0.55 : 0.42) / (2 * th));
+  eindAfstand = Math.max((bw + (staand ? 3 : 14)) / (2 * th * aspect), bh / (staand ? 0.49 : 0.42) / (2 * th));
   const w = aspect < 1.2 ? lerp(1.45, 1, clamp((aspect - 0.45) / 0.75)) : 1;
   const s = (t, p, q, up = 0) => { const Q = new V3(...q), P = new V3(...p).sub(Q).multiplyScalar(w).add(Q); return { t, p: P, q: Q, up }; };
   const top = t => ({ t, p: new V3(0, topHoogte, 0).addScaledVector(F, -0.6), q: new V3(0, STRAAL, 0), up: 1 });
@@ -5380,13 +5380,21 @@ const gebeurt = (a, b) => {
     volgendVuur = echt + (b < 98 ? 0.5 : 2.8) * (0.6 + Math.random()); vuurpijl(luchtPlek((Math.random() - 0.5) * 1.8, 0.3 + Math.random() * 0.6), 1.5 + Math.random());
     if (kruis(a % 8, b % 8, 7.99) || (b > 94 && b < 98)) for (let i = 0; i < 3; i++) vuurpijl(luchtPlek(-0.8 + i * 0.8, 0.7), 2);
   }
-  // Het verstopte logo: één keer, ver weg boven het dorp, vlak voor middernacht
-  if (kruis(a, b, 41.3)) logoKnal(new V3(staand ? 0.25 : 0.38, 0.6, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(150).add(camera.position), 12, true);
+  // Een paar pijlen in het slotvuurwerk dragen het logo: vier tijdens het lied, daarna elke halve minuut één
+  for (const [i, m] of [69.6, 76, 84, 92].entries()) if (kruis(a, b, m)) logoPijl(i);
+  if (b > 100 && Math.floor(a / 30) !== Math.floor(b / 30)) logoPijl(Math.floor(b / 30));
   // Ongeduldige buren schieten vóór middernacht al wat af
-  for (const m of [2.2, 10.5, 16.4, 23.5, 36.8]) if (kruis(a, b, m)) knal(new V3().addScaledVector(R, (m * 37) % 120 - 60).addScaledVector(F, 170).setY(16 + (m * 13) % 22), 1.7, true);
+  for (const m of [2.2, 10.5, 16.4, 23.5, 36.8, 43.6]) if (kruis(a, b, m)) knal(new V3().addScaledVector(R, (m * 37) % 120 - 60).addScaledVector(F, 170).setY(16 + (m * 13) % 22), 1.7, true);
   
 };
 const luchtPlek = (x, y) => { const r = new V3(x, y, 0.5).unproject(camera).sub(camera.position).normalize(); return r.multiplyScalar(eindAfstand + 32).add(camera.position).setY(Math.max(GROND + 6, r.y)); };
+// Zoekt een vrij stuk lucht: naast de cijfers op een breed scherm, erboven op een staand scherm.
+const logoPijl = i => {
+  const th = Math.tan(camera.fov * Math.PI / 360), d = eindAfstand + 30, kant = i % 2 ? 1 : -1;
+  if (staand) return vuurpijl(luchtPlek(kant < 0 ? -0.45 : 0.12, 0.85), 1, 0.098 * d * th);
+  const rand = 19 / (eindAfstand * th * aspect), vrij = 1 - rand;
+  vuurpijl(luchtPlek(kant * (rand + vrij * 0.46), 0.56), 1, Math.min(vrij * 0.36 * aspect, 0.26) * d * th);
+};
 const teken = () => { zetWereld(t, echt); zetCamera(t, echt); zetTekst(t); composer.render(); };
 const lus = nu => {
   requestAnimationFrame(lus); if (pauzeTest || document.hidden) { vorig = nu; return; }
